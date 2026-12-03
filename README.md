@@ -7,7 +7,7 @@ Chord Sheets, Sets und Tonarten für die Band – als Web-App, die auf iPad, iPh
 1. Auf github.com einloggen → oben rechts **+** → **New repository**.
 2. Name: `songsheets`, **Public**, dann **Create repository**.
 3. Auf der leeren Projektseite: **uploading an existing file** anklicken.
-4. Den **Inhalt** dieses Ordners hineinziehen (alle Dateien und die Ordner `fonts` und `icons`, nicht den Ordner `songsheets` selbst) → **Commit changes**.
+4. Alle Dateien aus diesem Ordner markieren (Cmd + A) und hineinziehen → **Commit changes**.
 5. **Settings** → links **Pages** → bei *Branch* `main` und `/ (root)` wählen → **Save**.
 6. Nach 1–2 Minuten ist die App erreichbar unter
    `https://DEIN-GITHUB-NAME.github.io/songsheets/`
