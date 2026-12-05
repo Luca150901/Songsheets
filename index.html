@@ -123,7 +123,10 @@ body.full{background:var(--paper)}body.full .sheet.flow{max-width:none;width:100
 @media(prefers-reduced-motion:no-preference){.sheet.flow.in-r{animation:inr .25s ease-out}.sheet.flow.in-l{animation:inl .25s ease-out}}
 @keyframes inr{from{transform:translateX(60px);opacity:0}to{transform:none;opacity:1}}@keyframes inl{from{transform:translateX(-60px);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:no-preference){.pgs.in-r{animation:inr .25s ease-out}.pgs.in-l{animation:inl .25s ease-out}}
+.sfoot button[hidden],#bkpw[hidden]{display:none!important}
 .sfoot{padding:8px 18px 16px;border-top:1px solid var(--line)}.sfoot button{width:100%;font-size:13px;color:var(--mut)}
+.tab{font:calc(var(--fs) * .82)/1.35 ui-monospace,Menlo,Consolas,monospace;margin:2px 0 10px;overflow-x:auto;white-space:pre;color:var(--ink)}
+.cols.one.wide{width:702px}.pcols.single{grid-template-columns:minmax(0,1fr)}.tabview .cols{column-count:1}
 .tip button{min-height:34px;color:var(--acc);text-decoration:underline;padding:0 6px}
 .tip{max-width:980px;width:100%;margin:0 auto;font-size:14px;background:var(--hi);border-radius:8px;padding:9px 14px}
 .pop{position:fixed;z-index:30;width:300px;max-width:calc(100vw - 16px);background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px #0003;padding:14px;display:flex;flex-direction:column;gap:10px}
@@ -134,7 +137,7 @@ body.full{background:var(--paper)}body.full .sheet.flow{max-width:none;width:100
 .fbtn{margin:0 18px 10px;display:flex;align-items:center;justify-content:center;min-height:40px;border:1.5px dashed var(--line);border-radius:8px;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;flex-direction:row}.fbtn[hidden]{display:none}.fbtn:hover{border-color:var(--ink)}.fbtn input{position:absolute;width:1px;height:1px;opacity:0}.fbtn:focus-within{outline:2px solid var(--acc)}
 .imp>button{width:100%;border-style:dashed}#impp{display:flex;flex-direction:column;gap:8px;margin-top:8px}#impp[hidden]{display:none}#f_imp{min-height:220px}.small{font-size:13px;color:var(--mut);margin:0}
 @media(max-width:760px){.app{grid-template-columns:1fr}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}#list{max-height:38vh}.cols{column-count:1}.ed{grid-template-columns:1fr;height:auto}.ef{border-right:0}.ep{padding:12px}}
-@media print{aside,.bar,.tip{display:none}.app{display:block}main{padding:0}.sheet{box-shadow:none;max-width:none}.pgs{gap:0}.pgw{width:auto!important;height:auto!important}.sheet.page{position:relative;transform:none!important;break-after:page}@page{size:A4;margin:0}}
+@media print{aside,.bar,.tip,.fab,#fab{display:none!important}html,body{background:#fff!important}.app{display:block}main{padding:0!important;overflow:visible!important}.sheet{box-shadow:none;max-width:none}.pgs{gap:0;padding:0;overflow:visible!important;align-items:flex-start!important;width:auto!important}.pgw{width:auto!important;height:auto!important;overflow:visible!important}.sheet.page{position:relative;transform:none!important;zoom:.9;border-radius:0}.pgw{break-after:page;page-break-after:always;break-inside:avoid}.pgw:last-child{break-after:auto;page-break-after:auto}.sheet.flow{min-height:0;padding:0}@page{size:A4;margin:8mm}}
 @media(prefers-reduced-motion:no-preference){.sec{transition:background .6s}}
 </style></head><body>
 <div class="app">
@@ -162,12 +165,15 @@ body.full{background:var(--paper)}body.full .sheet.flow{max-width:none;width:100
   <p class="small">Ersetzt Abschnitte und Ablauf. Leere Felder wie Tonart oder Tempo werden ergänzt.</p>
   <div class="pa"><button type="button" class="pri" id="impgo">Umwandeln</button><button type="button" class="ghost" id="impno">Abbrechen</button></div></div></div>
   <label>Abschnitte, Akkorde &amp; Text<textarea id="f_body" spellcheck="false"></textarea></label>
+  <button type="button" class="ghost" id="tabins" style="align-self:flex-start">+ Tab-Vorlage an der Cursor-Position einfügen</button>
   <details><summary>So funktioniert das Format</summary><pre># V1 Verse 1        neuer Abschnitt (Kürzel + Name)
 > Breakdown         Hinweis, rechts grau
 [D]Text mit [Em11]Akkorden   Akkord steht über der Silbe
 [D] [G2] [D] [G2]   nur Akkorde
 (leere Zeile)       Abstand
 // Kommentar        wird nicht angezeigt
+
+e|---0---2---|      Tab-Zeile (nur in der Tab-Ansicht sichtbar)
 
 Ablauf: Kürzel mit Leerzeichen, ^8 = Anzahl,
 / = neue Zeile. Beispiel: I V1 C1 B1^8 / Bd R^4 E</pre></details>
@@ -187,7 +193,9 @@ Ablauf: Kürzel mit Leerzeichen, ^8 = Anzahl,
  <p class="small" style="margin:0 0 12px">Sichert alle Songs und Sets in einer Datei. Damit ziehst du deine Bibliothek auf ein anderes Gerät oder in die iPad-App um.</p>
  <div style="display:flex;flex-direction:column;gap:8px">
   <button class="pri" id="bkx" type="button">Backup-Datei speichern</button>
-  <label class="fbtn" style="margin:0">Backup-Datei laden …<input id="bki" type="file" accept=".json,application/json"></label>
+  <label class="fbtn" style="margin:0">Backup-Datei laden …<input id="bki" type="file"></label>
+  <button class="ghost" id="bkp" type="button">… oder Backup als Text einfügen</button>
+  <div id="bkpw" hidden style="display:flex;flex-direction:column;gap:6px"><textarea id="bkpt" placeholder="Inhalt der Backup-Datei hier einfügen" style="min-height:110px;font:12px ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--paper);color:var(--ink)"></textarea><button class="pri" id="bkpgo" type="button">Laden</button></div>
   <textarea id="bkt" hidden readonly style="min-height:120px;font:12px ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:8px"></textarea>
   <p class="small" id="bkm" style="margin:0"></p>
   <button class="ghost" id="bkc" type="button">Schließen</button></div></dialog>
@@ -198,10 +206,10 @@ Ablauf: Kürzel mit Leerzeichen, ^8 = Anzahl,
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let db=null,assets=null,canWrite=true,songs=[],cur=null,shift=0,fs=15,editing=null,pendingPdf=null,local=false,ced=false,undo=[],P=null,nns=false,ted=false,drafts={},view='song',tab='songs',sets=[],curSet=null,inSet=null,menuOpen=false,slideDir=0;const NATIVE=!!window.NATIVE,PWA=!!window.PWA,LOCALAPP=NATIVE||PWA;
+let db=null,assets=null,canWrite=true,songs=[],cur=null,shift=0,fs=15,editing=null,pendingPdf=null,local=false,ced=false,undo=[],P=null,nns=false,ted=false,drafts={},tabView=false,view='song',tab='songs',sets=[],curSet=null,inSet=null,menuOpen=false,slideDir=0;const NATIVE=!!window.NATIVE,PWA=!!window.PWA,LOCALAPP=NATIVE||PWA;
 function lsGet(k){if(NATIVE)return (window.NATIVE_DATA||{})[k]??null;try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){if(NATIVE){(window.NATIVE_DATA=window.NATIVE_DATA||{})[k]=v;try{webkit.messageHandlers.store.postMessage({key:k,value:v})}catch(e){}return}try{localStorage.setItem(k,v)}catch(e){}}
-nns=lsGet('songsheets-nns')==='1';
+nns=lsGet('songsheets-nns')==='1';tabView=lsGet('songsheets-view')==='tabs';
 
 /* ---------- Akkorde & Transponieren ---------- */
 const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
@@ -233,9 +241,10 @@ function parse(body){const secs=[];let s=null;
   if(h){s={code:h[1],name:h[2]||h[1],notes:[],lines:[],h:n,nn:[]};secs.push(s);continue}
   if(!s){if(!l)continue;s={code:'',name:'',notes:[],lines:[],h:n-1,nn:[]};secs.push(s)}
   if(/^>/.test(l)){s.notes.push(l.replace(/^>\s?/,''));s.nn.push(n);continue}
-  s.lines.push({t:l,n})}
+  s.lines.push({t:l,n,tab:isTabLine(l)})}
  for(const x of secs){while(x.lines.length&&!x.lines[x.lines.length-1].t)x.lines.pop();while(x.lines.length&&!x.lines[0].t)x.lines.shift()}
  return secs}
+const isTabLine=l=>/[-–]{2,}/.test(l)&&(/^\s*[A-Ga-g][#b]?\s?[|:]/.test(l)||/^\s*\|[-–0-9]/.test(l));
 const isOnlyLine=l=>/\[/.test(l)&&l.split(/\[([^\]]*)\]/).every((p,i)=>i%2||!p.trim());
 function secPlain(sc){return sc.lines.map(L=>isOnlyLine(L.t)?L.t:L.t.replace(/\[[^\]]*\]/g,'')).join('\n')}
 function secRange(sc){if(sc.lines.length)return [sc.lines[0].n,sc.lines[sc.lines.length-1].n];const f=Math.max(sc.h,...sc.nn)+1;return [f,f-1]}
@@ -269,14 +278,19 @@ function lineHTML(L,s,fl,ed,nn){const l=L.t,n=L.n;if(!l)return '<div class="ln g
   if(!nx||/\s$/.test(x.t)){h+=`<span class="wd">${grp}</span>`;grp=''}});
  return `<div class="ln">${h}${add}</div>`}
 function road(order){return String(order||'').trim().split(/\s+/).filter(Boolean).map(t=>{if(t==='/')return '<span class="br"></span>';const [c,n]=t.split('^');return badge(c,n,'button')}).join('')}
-function sheetHTML(x,s,ed,nb,te){const key=tkey(x.key,s),fl=useFlats(key),nn=nb?tonicOf(x.key):null;
+function tabsHTML(sc){const blocks=[];let cur=null,gap=0;
+ for(const L of sc.lines){if(L.tab){if(!cur||gap>0){cur=[];blocks.push(cur)}cur.push(L.t.replace(/\s+$/,''));gap=0}else if(!L.t.trim()){gap++}else{gap=1}}
+ return blocks.length?blocks.map(b=>`<pre class="tab">${esc(b.join('\n'))}</pre>`).join(''):'<div class="empty">Keine Tabs für diesen Teil</div>'}
+function chordBody(sc,fn){const ls=sc.lines.filter(L=>!L.tab);while(ls.length&&!ls[ls.length-1].t)ls.pop();while(ls.length&&!ls[0].t)ls.shift();
+ if(ls.length)return ls.map(fn).join('');return sc.lines.some(L=>L.tab)?'<div class="empty">Nur Tabs – siehe Tab-Ansicht</div>':'<div class="empty">Noch kein Text</div>'}
+function sheetHTML(x,s,ed,nb,te,tv){const key=tkey(x.key,s),fl=useFlats(key),nn=nb?tonicOf(x.key):null;
  const secs=parse(x.body);
  return `<div class="hd"><div><h2>${esc(x.title||'Ohne Titel')}</h2><div class="by">${esc(x.artist||'')}</div></div>
  <div class="meta">${x.key?`<span>Key: <b>${esc(key)}</b>${s?` <small>(orig. ${esc(x.key)})</small>`:''}${nn!=null&&/m(?!aj)/.test(x.key)?` <small>· 1 = ${(i=>(flatFor(i,false)?FL:SH)[i])(((nn+s)%12+12)%12).replace('b','♭').replace('#','♯')}</small>`:''}</span>`:''}${x.tempo?`<span>Tempo: <b>${esc(x.tempo)}</b></span>`:''}${x.time?`<span>Time: <b>${esc(x.time)}</b></span>`:''}</div></div>
  ${x.order?`<nav class="road" aria-label="Ablauf">${road(x.order)}</nav>`:'<div style="height:18px"></div>'}
  <div class="cols">${secs.map((sc,si)=>`<div class="sw"><section class="sec" data-code="${esc(sc.code)}">${sc.code?`<div class="sh">${badge(sc.code)}<strong>${esc(sc.name)}</strong></div>`:''}
   ${sc.notes.length?`<div class="nt">${sc.notes.map(esc).join('<br>')}</div>`:''}
-  ${te?`<textarea class="te" data-i="${si}" spellcheck="true" aria-label="Text ${esc(sc.name)}">${esc(drafts[si]??secPlain(sc))}</textarea>`:sc.lines.length?sc.lines.map(l=>lineHTML(l,s,fl,ed,nn)).join(''):'<div class="empty">Noch kein Text</div>'}</section></div>`).join('')||'<p class="empty">Noch keine Abschnitte.</p>'}</div>`}
+  ${te?`<textarea class="te" data-i="${si}" spellcheck="true" aria-label="Text ${esc(sc.name)}">${esc(drafts[si]??secPlain(sc))}</textarea>`:tv?tabsHTML(sc):chordBody(sc,l=>lineHTML(l,s,fl,ed,nn))}</section></div>`).join('')||'<p class="empty">Noch keine Abschnitte.</p>'}</div>`}
 
 /* ---------- Gleiches Layout für gleiche Abschnitte (V1/V2/V3, C1/C2 …) ---------- */
 function align(root){if(!root)return;const g=new Map(),rg=document.createRange(),all=[];
@@ -321,11 +335,12 @@ function renderMain(){document.body.classList.remove('full');if(view==='set')ret
   <div class="tp" role="group" aria-label="Schriftgröße"><button data-act="fs-">A−</button><button data-act="fs+">A+</button></div>
   <span class="sp"></span>
   ${x.pdfId&&!NATIVE?`<a class="pdf" href="/_blob/${encodeURIComponent(x.pdfId)}" target="_blank" rel="noopener">Original-PDF</a>`:''}
-  ${canWrite&&!ted?`<button data-act="ced" aria-pressed="${ced}" class="${ced?'pri':''}">${ced?'Fertig':'Akkorde bearbeiten'}</button>`:''}
+  <button data-act="tabs" aria-pressed="${tabView}" class="${tabView?'pri':''}" title="Zwischen Akkorden und Tabs wechseln">${tabView?'Ansicht: Tabs':'Ansicht: Akkorde'}</button>
+  ${canWrite&&!ted&&!tabView?`<button data-act="ced" aria-pressed="${ced}" class="${ced?'pri':''}">${ced?'Fertig':'Akkorde bearbeiten'}</button>`:''}
   ${canWrite&&!ced?(ted?`<button data-act="tdone" class="pri">Text speichern</button><button data-act="tcancel" class="ghost">Abbrechen</button>`:`<button data-act="ted">Text bearbeiten</button>`):''}
   ${canWrite&&undo.some(u=>u.id===x.id)?'<button class="ghost" data-act="undo">Rückgängig</button>':''}
   ${canWrite?`<button data-act="edit">Bearbeiten</button>`:''}
- </div></div></div>${ced?`<div class="tip">Tippe auf einen <b>Akkord</b>, um ihn zu ändern oder zu entfernen. Tippe auf eine <b>Silbe</b>, um dort einen Akkord einzufügen, oder auf <b>+</b> fürs Zeilenende. <button type="button" class="ghost" data-act="snap">Akkorde an Wortanfänge rücken</button> <button type="button" class="pri" data-act="ced">Fertig</button></div>`:''}${ted?`<div class="tip">Ändere den Text direkt in den Rahmen: Tippfehler, Zeilenumbrüche (Enter), Zeilen zusammenziehen. Die Akkorde wandern mit ihren Wörtern mit. Zeilen nur aus Akkorden siehst du als <b>[D] [A]</b> und kannst sie ebenso ändern. <button type="button" class="pri" data-act="tdone">Text speichern</button> <button type="button" class="ghost" data-act="tcancel">Abbrechen</button></div>`:''}${ted||isPhone()?`<article class="sheet${!ted?' flow':''}${ced?' editing':''}" style="--fs:${fs}px">${sheetHTML(x,shift,ced,nns,ted)}</article>`:'<div class="pgs" id="pgs" aria-label="Seiten"></div>'}`;if(ted)m.querySelectorAll('.te').forEach(fitTa);else if(isPhone()){align(m.querySelector('.sheet'));if(slideDir){m.querySelector('.sheet').classList.add(slideDir>0?'in-r':'in-l');slideDir=0}}else paginate(x)}
+ </div></div></div>${ced?`<div class="tip">Tippe auf einen <b>Akkord</b>, um ihn zu ändern oder zu entfernen. Tippe auf eine <b>Silbe</b>, um dort einen Akkord einzufügen, oder auf <b>+</b> fürs Zeilenende. <button type="button" class="ghost" data-act="snap">Akkorde an Wortanfänge rücken</button> <button type="button" class="pri" data-act="ced">Fertig</button></div>`:''}${ted?`<div class="tip">Ändere den Text direkt in den Rahmen: Tippfehler, Zeilenumbrüche (Enter), Zeilen zusammenziehen. Die Akkorde wandern mit ihren Wörtern mit. Zeilen nur aus Akkorden siehst du als <b>[D] [A]</b> und kannst sie ebenso ändern. <button type="button" class="pri" data-act="tdone">Text speichern</button> <button type="button" class="ghost" data-act="tcancel">Abbrechen</button></div>`:''}${ted||isPhone()?`<article class="sheet${!ted?' flow':''}${ced?' editing':''}" style="--fs:${fs}px">${sheetHTML(x,shift,ced,nns,ted,tabView&&!ted)}</article>`:'<div class="pgs" id="pgs" aria-label="Seiten"></div>'}`;if(ted)m.querySelectorAll('.te').forEach(fitTa);else if(isPhone()){if(!tabView)align(m.querySelector('.sheet'));if(slideDir){m.querySelector('.sheet').classList.add(slideDir>0?'in-r':'in-l');slideDir=0}}else paginate(x)}
 // Handy: ganze Bildschirmhöhe, eine lesbare Spalte statt verkleinerter A4-Seite
 const isPhone=()=>Math.min(innerWidth,innerHeight)<600;let wasPhone=isPhone();
 addEventListener('resize',()=>{const p=isPhone();if(p!==wasPhone){wasPhone=p;if(view==='song'&&cur)renderMain()}});
@@ -335,22 +350,23 @@ function scaleK(){const full=document.body.classList.contains('full'),w=($('#mai
 function applyScale(){const k=scaleK();document.querySelectorAll('.pgw').forEach(w=>{w.style.width=PW*k+'px';w.style.height=PH*k+'px';w.firstElementChild.style.transform=`scale(${k})`})}
 function paginate(x){const box=$('#pgs');if(!box)return;
  const meas=document.createElement('div');meas.className='sheet page meas'+(ced?' editing':'');meas.style.setProperty('--fs',fs+'px');
- meas.innerHTML=sheetHTML(x,shift,ced,nns,false);document.body.appendChild(meas);
- const cols=meas.querySelector('.cols');cols.classList.add('one');align(meas);
+ meas.innerHTML=sheetHTML(x,shift,ced,nns,false,tabView);document.body.appendChild(meas);
+ const cols=meas.querySelector('.cols');cols.classList.add('one');if(tabView){cols.classList.add('wide');meas.classList.add('tabview')}else align(meas);
+ const NC=tabView?1:2;
  const top=meas.getBoundingClientRect().top,headH=cols.getBoundingClientRect().top-top-PAD;
  const items=[...cols.children].map(el=>({el,h:el.getBoundingClientRect().height+12}));
  const FOOT=10,cap1=PH-2*PAD-headH-FOOT,cap2=PH-2*PAD-46-FOOT;
- const pages=[];let pg=[[],[]],ci=0,used=0,cap=cap1;
- for(const it of items){if(used+it.h>cap&&pg[ci].length){ci++;used=0;if(ci>1){pages.push(pg);pg=[[],[]];ci=0;cap=cap2}}pg[ci].push(it.el);used+=it.h}
+ const mk=()=>Array.from({length:NC},()=>[]);const pages=[];let pg=mk(),ci=0,used=0,cap=cap1;
+ for(const it of items){if(used+it.h>cap&&pg[ci].length){ci++;used=0;if(ci>=NC){pages.push(pg);pg=mk();ci=0;cap=cap2}}pg[ci].push(it.el);used+=it.h}
  pages.push(pg);const N=pages.length,hd=meas.querySelector('.hd'),road=meas.querySelector('.road');
  box.innerHTML='';
  pages.forEach((p,i)=>{const w=document.createElement('div');w.className='pgw';
-  const page=document.createElement('article');page.className='sheet page'+(ced?' editing':'');page.style.setProperty('--fs',fs+'px');
+  const page=document.createElement('article');page.className='sheet page'+(ced?' editing':'')+(tabView?' tabview':'');page.style.setProperty('--fs',fs+'px');
   page.setAttribute('aria-label','Seite '+(i+1)+' von '+N);
   const no=document.createElement('div');no.className='pno';no.textContent='Seite '+(i+1)+'/'+N;page.appendChild(no);
   if(i===0){page.appendChild(hd);if(road)page.appendChild(road);else{const sp=document.createElement('div');sp.style.height='18px';page.appendChild(sp)}}
   else{const sh=document.createElement('div');sh.className='hd2';sh.textContent=x.title||'';page.appendChild(sh)}
-  const pc=document.createElement('div');pc.className='pcols';p.forEach(col=>{const c=document.createElement('div');col.forEach(el=>c.appendChild(el));pc.appendChild(c)});
+  const pc=document.createElement('div');pc.className='pcols'+(NC===1?' single':'');p.forEach(col=>{const c=document.createElement('div');col.forEach(el=>c.appendChild(el));pc.appendChild(c)});
   page.appendChild(pc);w.appendChild(page);box.appendChild(w)});
  meas.remove();applyScale();if(slideDir){box.classList.add(slideDir>0?'in-r':'in-l');slideDir=0}}
 const roMain=new ResizeObserver(()=>applyScale());roMain.observe($('#main'));
@@ -394,6 +410,9 @@ function edit(x){editing=x?x.id:null;pendingPdf=null;$('#eh').textContent=x?'Son
  $('#impp').hidden=true;$('#f_imp').value='';$('#demo').hidden=!!x;$('#edel').hidden=!x;$('#dlg').showModal();fill(x||{});$('#f_title').focus()}
 let pt;$('#ef').addEventListener('input',()=>{clearTimeout(pt);pt=setTimeout(prev,120)});
 $('#demo').onclick=()=>fill(DEMO);
+$('#tabins').onclick=()=>{const t=$('#f_body'),tpl='e|----------------|\nB|----------------|\nG|----------------|\nD|----------------|\nA|----------------|\nE|----------------|\n';
+ const a=t.selectionStart??t.value.length,b=t.selectionEnd??a,pre=t.value.slice(0,a),nl=pre&&!pre.endsWith('\n')?'\n':'';
+ t.value=pre+nl+tpl+t.value.slice(b);const c=(pre+nl).length+2;t.focus();t.setSelectionRange(c,c);prev()};
 $('#cancel').onclick=()=>$('#dlg').close();
 $('#edel').onclick=()=>{const x=songs.find(s=>s.id===editing);if(x){$('#dlg').close();del(x)}};
 $('#f_pdf').onchange=e=>{pendingPdf=e.target.files[0]||null};
@@ -447,10 +466,10 @@ function importText(txt){const lines=String(txt).replace(/\t/g,'    ').split(/\r
   // PDF-Kopie: jeder Akkord und jedes Textstück in einer eigenen Zeile
   const one=x=>x&&isChordLine(x)&&x.trim().split(/\s+/).length===1;
   if(one(l)&&one(lines[i+1])){let j=i;const cs=[];while(j<lines.length&&one(lines[j]))cs.push(lines[j++].trim());
-   const fr=[];let q=j;while(q<lines.length&&lines[q].trim()&&!isChordLine(lines[q])&&!headerOf(lines[q]))fr.push(lines[q++].trim());
+   const fr=[];let q=j;while(q<lines.length&&lines[q].trim()&&!isChordLine(lines[q])&&!headerOf(lines[q])&&!isTabLine(lines[q]))fr.push(lines[q++].trim());
    if(fr.length===cs.length||fr.length===cs.length+1){const pre=fr.length>cs.length?fr.shift()+' ':'';
     cur.lines.push((pre+cs.map((c,x)=>'['+c+']'+fr[x]).join(' ')).replace(/\s+$/,''));i=q-1;continue}}
-  if(isChordLine(l)){const nx=lines[i+1];if(nx&&nx.trim()&&!isChordLine(nx)&&!headerOf(nx)){cur.lines.push(snapLine(mergeLine(l,nx)));i++}else cur.lines.push(mergeLine(l,''));continue}
+  if(isChordLine(l)){const nx=lines[i+1];if(nx&&nx.trim()&&!isChordLine(nx)&&!headerOf(nx)&&!isTabLine(nx)){cur.lines.push(snapLine(mergeLine(l,nx)));i++}else cur.lines.push(mergeLine(l,''));continue}
   cur.lines.push(l.trim()?l.replace(/^\s+/,''):'')}
  return finish(secs,meta)}
 function finish(secs,meta){const used={},byKey=new Map(),order=[],lastOf={};let body='';
@@ -557,19 +576,22 @@ document.addEventListener('mousedown',e=>{if(P&&!e.target.closest('#pop,.c[data-
 
 /* ---------- Backup ---------- */
 function backupData(){return {app:'songsheets',version:1,exported:new Date().toISOString(),songs:songs.map(({id,...r})=>({id,...r})),sets:sets.map(({id,...r})=>({id,...r}))}}
-$('#bk').onclick=()=>{$('#bkm').textContent='';$('#bkt').hidden=true;$('#bkd').showModal()};
+$('#bk').onclick=()=>{$('#bkm').textContent='';$('#bkt').hidden=true;$('#bkpw').hidden=true;$('#bkd').showModal()};
 $('#bkc').onclick=()=>$('#bkd').close();
 $('#bkx').onclick=async()=>{const d=new Date(),name=`songsheets-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`,txt=JSON.stringify(backupData(),null,1);
  if(PWA){try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Song Sheets Backup'});$('#bkm').textContent='Backup geteilt.';return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('#bkm').textContent='Gespeichert: '+name;return}catch(e){if(e&&e.name==='AbortError')return}}
  if(NATIVE){try{webkit.messageHandlers.share.postMessage({name,text:txt});$('#bkm').textContent='Wähle im Teilen-Menü „In Dateien sichern“.'}catch(e){$('#bkm').textContent='Teilen nicht möglich.'}return}
  try{const dl=window.claude&&await window.claude.use('downloads');if(dl){await dl.save({filename:name,data:txt});$('#bkm').textContent='Gespeichert: '+name;return}}catch(e){if(e&&/declin|cancel|abort/i.test(String(e.code||e.message||'')))return}
  $('#bkt').value=txt;$('#bkt').hidden=false;$('#bkt').select();try{await navigator.clipboard.writeText(txt);$('#bkm').textContent='Backup in die Zwischenablage kopiert.'}catch(e){$('#bkm').textContent='Markiere den Text oben und kopiere ihn.'}};
-$('#bki').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;try{d=JSON.parse(await f.text());if(d.app!=='songsheets'||!Array.isArray(d.songs))throw 0}catch(_){$('#bkm').textContent='Das ist keine gültige Backup-Datei.';return}
+async function loadBackup(txt){let d;try{d=JSON.parse(String(txt).trim().replace(/^﻿/,''));if(!d||d.app!=='songsheets'||!Array.isArray(d.songs))throw 0}catch(_){$('#bkm').textContent='Das ist keine gültige Song-Sheets-Backup-Datei.';return false}
  let n=0,m=0;$('#bkm').textContent='Lade …';
  try{for(const x of d.songs){if(!x||!x.id)continue;const {id,...r}=x;if(db)await db.doc('songs/'+id).set(r);else{const i=songs.findIndex(s=>s.id===id);i>=0?songs[i]={id,...r}:songs.push({id,...r})}n++}
   for(const x of d.sets||[]){if(!x||!x.id)continue;const {id,...r}=x;if(db)await db.doc('sets/'+id).set(r);else{const i=sets.findIndex(s=>s.id===id);i>=0?sets[i]={id,...r}:sets.push({id,...r})}m++}
-  if(!db){sortSongs();saveLocal();sortSets();saveLocalSets();$('#st').textContent=songs.length+' Songs'+(LOCALAPP?' · auf diesem Gerät gespeichert':'')}
-  render();$('#bkm').textContent=`${n} Songs und ${m} Sets geladen.`}catch(err){$('#bkm').textContent='Laden fehlgeschlagen: '+(err&&err.code==='quota_exceeded'?'Speicher voll.':'bitte erneut versuchen.')}};
+  if(!db){sortSongs();saveLocal();sortSets();saveLocalSets();$('#st').textContent=songs.length+(songs.length===1?' Song':' Songs')+(LOCALAPP?' · auf diesem Gerät gespeichert':'')}
+  render();$('#bkm').textContent=`${n} ${n===1?'Song':'Songs'} und ${m} ${m===1?'Set':'Sets'} geladen.`;return true}catch(err){$('#bkm').textContent='Laden fehlgeschlagen: '+(err&&err.code==='quota_exceeded'?'Speicher voll.':'bitte erneut versuchen.');return false}}
+$('#bki').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>20e6){$('#bkm').textContent='Die Datei ist zu groß.';return}await loadBackup(await f.text())};
+$('#bkp').onclick=()=>{const w=$('#bkpw');w.hidden=!w.hidden;if(!w.hidden)$('#bkpt').focus()};
+$('#bkpgo').onclick=async()=>{const t=$('#bkpt').value;if(!t.trim()){$('#bkpt').focus();return}if(await loadBackup(t)){$('#bkpt').value='';$('#bkpw').hidden=true}};
 
 /* ---------- Sets ---------- */
 const curSetObj=()=>sets.find(q=>q.id===curSet);
@@ -657,6 +679,7 @@ $('#main').onclick=e=>{const sa=e.target.closest('[data-sact]');if(sa){setAct(sa
   bg:()=>{if(e.target.classList.contains('panel')){menuOpen=false;e.target.hidden=true}},
   lib:()=>{menuOpen=false;cur=null;inSet=null;view='song';try{history.replaceState(null,'','#')}catch(_){}render()},
   fsc:()=>{const d=document,el=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const r=(el.requestFullscreen||el.webkitRequestFullscreen);if(!r)throw 0;const pr=r.call(el);if(pr&&pr.catch)pr.catch(()=>toast('Vollbild ist hier nicht verfügbar.'))}}catch(_){toast('Vollbild ist hier nicht verfügbar.')}menuOpen=false;const pn=$('#main .panel');if(pn)pn.hidden=true},
+  tabs:()=>{tabView=!tabView;if(tabView){ced=false;closePop()}lsSet('songsheets-view',tabView?'tabs':'chords');menuOpen=false;renderMain()},
   nns:()=>{nns=!nns;lsSet('songsheets-nns',nns?'1':'0');renderMain()},
   ced:()=>{ced=!ced;menuOpen=false;closePop();renderMain()},ted:()=>{ted=true;menuOpen=false;drafts={};renderMain();const t=$('#main .te');if(t)t.focus()},tcancel:()=>{ted=false;drafts={};renderMain()},tdone:()=>saveText(x),commit:()=>commitKey(x),undo:()=>doUndo(x),
   edit:()=>{menuOpen=false;renderMain();edit(x)},del:()=>del(x),new:()=>edit(null)}[a.dataset.act]||(()=>{}))()};
