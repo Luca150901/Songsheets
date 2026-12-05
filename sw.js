@@ -1,6 +1,6 @@
 // Song Sheets – Offline-Speicher für die App-Dateien.
 // Bei jeder neuen Version der App VERSION erhöhen, damit alle Geräte die Änderung bekommen.
-const VERSION = 'songsheets-v3';
+const VERSION = 'songsheets-v4';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './open-sans-latin-400-normal.woff2', './open-sans-latin-600-normal.woff2',

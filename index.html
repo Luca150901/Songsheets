@@ -335,6 +335,7 @@ function renderMain(){document.body.classList.remove('full');if(view==='set')ret
   <div class="tp" role="group" aria-label="Schriftgröße"><button data-act="fs-">A−</button><button data-act="fs+">A+</button></div>
   <span class="sp"></span>
   ${x.pdfId&&!NATIVE?`<a class="pdf" href="/_blob/${encodeURIComponent(x.pdfId)}" target="_blank" rel="noopener">Original-PDF</a>`:''}
+  <button data-act="pdf" title="Song als PDF speichern oder teilen">PDF exportieren</button>
   <button data-act="tabs" aria-pressed="${tabView}" class="${tabView?'pri':''}" title="Zwischen Akkorden und Tabs wechseln">${tabView?'Ansicht: Tabs':'Ansicht: Akkorde'}</button>
   ${canWrite&&!ted&&!tabView?`<button data-act="ced" aria-pressed="${ced}" class="${ced?'pri':''}">${ced?'Fertig':'Akkorde bearbeiten'}</button>`:''}
   ${canWrite&&!ced?(ted?`<button data-act="tdone" class="pri">Text speichern</button><button data-act="tcancel" class="ghost">Abbrechen</button>`:`<button data-act="ted">Text bearbeiten</button>`):''}
@@ -348,9 +349,9 @@ addEventListener('resize',()=>{const p=isPhone();if(p!==wasPhone){wasPhone=p;if(
 const PW=794,PH=1123,PAD=46,GAP=26,COLW=(PW-2*PAD-GAP)/2;
 function scaleK(){const full=document.body.classList.contains('full'),w=($('#main').clientWidth||PW)-(full?0:8);return Math.max(.3,Math.min(full?2:1,w/PW))}
 function applyScale(){const k=scaleK();document.querySelectorAll('.pgw').forEach(w=>{w.style.width=PW*k+'px';w.style.height=PH*k+'px';w.firstElementChild.style.transform=`scale(${k})`})}
-function paginate(x){const box=$('#pgs');if(!box)return;
+function paginate(x,box0,sh0){const box=box0||$('#pgs');if(!box)return;const SH=box0?sh0:shift;
  const meas=document.createElement('div');meas.className='sheet page meas'+(ced?' editing':'');meas.style.setProperty('--fs',fs+'px');
- meas.innerHTML=sheetHTML(x,shift,ced,nns,false,tabView);document.body.appendChild(meas);
+ meas.innerHTML=sheetHTML(x,SH,ced,nns,false,tabView);document.body.appendChild(meas);
  const cols=meas.querySelector('.cols');cols.classList.add('one');if(tabView){cols.classList.add('wide');meas.classList.add('tabview')}else align(meas);
  const NC=tabView?1:2;
  const top=meas.getBoundingClientRect().top,headH=cols.getBoundingClientRect().top-top-PAD;
@@ -368,7 +369,7 @@ function paginate(x){const box=$('#pgs');if(!box)return;
   else{const sh=document.createElement('div');sh.className='hd2';sh.textContent=x.title||'';page.appendChild(sh)}
   const pc=document.createElement('div');pc.className='pcols'+(NC===1?' single':'');p.forEach(col=>{const c=document.createElement('div');col.forEach(el=>c.appendChild(el));pc.appendChild(c)});
   page.appendChild(pc);w.appendChild(page);box.appendChild(w)});
- meas.remove();applyScale();if(slideDir){box.classList.add(slideDir>0?'in-r':'in-l');slideDir=0}}
+ meas.remove();if(box0)return;applyScale();if(slideDir){box.classList.add(slideDir>0?'in-r':'in-l');slideDir=0}}
 const roMain=new ResizeObserver(()=>applyScale());roMain.observe($('#main'));
 function render(){$('#new').hidden=!canWrite;renderList();renderMain()}
 function open(id){view='song';if(cur!==id||inSet!=null){cur=id;shift=0;ced=false;ted=false;drafts={};closePop()}inSet=null;try{history.replaceState(null,'','#s-'+id)}catch(e){}render();if(innerWidth<760)$('#main').scrollIntoView({behavior:'smooth'})}
@@ -574,6 +575,31 @@ $('#pin').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();applyPop(false)}i
 $('#main').addEventListener('keydown',e=>{if(ced&&(e.key==='Enter'||e.key===' ')&&e.target.matches('.c[data-a]')){e.preventDefault();const r=e.target.getBoundingClientRect();chordClick({target:e.target,clientX:r.left,clientY:r.bottom})}});
 document.addEventListener('mousedown',e=>{if(P&&!e.target.closest('#pop,.c[data-a],.add,.y[data-o]'))closePop()});
 
+/* ---------- PDF-Export ---------- */
+let pdfLibs=null;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)})}
+function pdfLibsReady(){if(!pdfLibs)pdfLibs=Promise.all([window.html2canvas?0:loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),window.jspdf?0:loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]).catch(e=>{pdfLibs=null;throw e});return pdfLibs}
+let pdfBusy=false;
+async function exportPDF(list,title){if(pdfBusy)return;pdfBusy=true;const was={ced,ted};ced=false;ted=false;
+ const name=(String(title).replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()||'Song')+'.pdf';
+ toast(list.length>1?'PDF wird erstellt … ('+list.length+' Songs)':'PDF wird erstellt …');
+ const box=document.createElement('div');box.style.cssText='position:fixed;left:-12000px;top:0;width:'+PW+'px;background:#fff;z-index:-1';document.body.appendChild(box);
+ try{await pdfLibsReady();if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});let first=true;
+  for(const it of list){box.innerHTML='';paginate(it.x,box,it.sh);
+   for(const pg of box.querySelectorAll('.sheet.page')){pg.style.transform='none';pg.style.boxShadow='none';
+    const c=await html2canvas(pg,{scale:2,backgroundColor:'#ffffff',width:PW,height:PH,windowWidth:PW,logging:false,useCORS:true});
+    if(!first)doc.addPage();first=false;doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297)}}
+  const blob=doc.output('blob');await savePDF(blob,name)}
+ catch(e){toast(e&&e.message==='load'?'PDF-Export braucht eine Internetverbindung (zum Laden der PDF-Bausteine).':'PDF konnte nicht erstellt werden.')}
+ finally{box.remove();ced=was.ced;ted=was.ted;pdfBusy=false}}
+async function savePDF(blob,name){
+ if(NATIVE){const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]||'');fr.readAsDataURL(blob)});try{webkit.messageHandlers.share.postMessage({name,b64});toast('Wähle im Teilen-Menü, wohin das PDF soll.')}catch(e){toast('Teilen nicht möglich.')}return}
+ const f=new File([blob],name,{type:'application/pdf'});
+ if(PWA||/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1){try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}}
+ try{const dl=window.claude&&await window.claude.use('downloads');if(dl){try{await dl.save({filename:name,data:blob})}catch(err){if(err&&/declin|cancel|abort/i.test(String(err.code||err.message||'')))return;await dl.save({filename:name,data:new Uint8Array(await blob.arrayBuffer())})}toast('PDF gespeichert: '+name);return}}catch(e){if(e&&/declin|cancel|abort/i.test(String(e.code||e.message||'')))return}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000);toast('PDF gespeichert: '+name)}catch(e){toast('Speichern nicht möglich.')}}
+
 /* ---------- Backup ---------- */
 function backupData(){return {app:'songsheets',version:1,exported:new Date().toISOString(),songs:songs.map(({id,...r})=>({id,...r})),sets:sets.map(({id,...r})=>({id,...r}))}}
 $('#bk').onclick=()=>{$('#bkm').textContent='';$('#bkt').hidden=true;$('#bkpw').hidden=true;$('#bkd').showModal()};
@@ -610,7 +636,7 @@ function playItem(i){menuOpen=false;const st=curSetObj();if(!st)return;const it=
  if(!sg){toast('Dieser Song wurde gelöscht.');return}view='song';cur=sg.id;inSet=i;shift=itemShift(it,sg);ced=false;ted=false;drafts={};closePop();render();scrollTo({top:0})}
 function renderSet(){const m=$('#main'),st=curSetObj();if(!st){view='song';return renderMain()}
  const items=st.items||[],w=canWrite;
- m.innerHTML=`<div class="setv"><div class="bar"><span class="setlbl">Set</span><span class="sp"></span>${items.length?'<button class="pri" data-sact="play">▶ Set starten</button>':''}${w?'<button class="ghost danger" data-sact="sdel">Set löschen</button>':''}</div>
+ m.innerHTML=`<div class="setv"><div class="bar"><span class="setlbl">Set</span><span class="sp"></span>${items.length?'<button data-sact="pdf">Set als PDF</button><button class="pri" data-sact="play">▶ Set starten</button>':''}${w?'<button class="ghost danger" data-sact="sdel">Set löschen</button>':''}</div>
  <div class="sheet setp"><div class="sethd">${w?`<input id="s_name" class="sname" value="${esc(st.name||'')}" aria-label="Name des Sets" placeholder="Name, z. B. Gottesdienst">
   <input id="s_date" type="date" value="${esc(st.date||'')}" aria-label="Datum">`:`<h2 class="sname">${esc(st.name||'')}</h2><div class="by">${esc(fmtDate(st.date))}</div>`}</div>
  ${items.length?`<ol class="setl" id="setl">${items.map((it,i)=>{const sg=songOf(it.songId),sh=itemShift(it,sg),k=sg?(sg.key?tkey(sg.key,sh):(sh>0?'+':'')+sh):'–';
@@ -623,6 +649,7 @@ function sugg(){const q=($('#s_add').value||'').trim().toLowerCase();const xs=so
  $('#s_sug').innerHTML=xs.map(x=>`<button data-sact="add" data-id="${esc(x.id)}"><b>${esc(x.title)}</b> <small>${esc(x.artist||'')}${x.key?' · '+esc(x.key):''}</small></button>`).join('')||'<div class="small">Kein Song gefunden.</div>'}
 async function setAct(a,e){const st=curSetObj();const items=st?[...(st.items||[])]:[];const i=+a.dataset.i;
  switch(a.dataset.sact){
+  case 'pdf':{const list=items.map(it=>{const sg=songOf(it.songId);return sg?{x:sg,sh:itemShift(it,sg)}:null}).filter(Boolean);if(!list.length){toast('Das Set enthält keine Songs.');break}exportPDF(list,(st.name||'Set')+(st.date?' '+st.date:''));break}
   case 'toset':menuOpen=false;openSet(curSet);break;
   case 'prev':playItem(inSet-1);break;case 'next':playItem(inSet+1);break;
   case 'play':playItem(0);break;case 'openi':playItem(i);break;
@@ -680,6 +707,7 @@ $('#main').onclick=e=>{const sa=e.target.closest('[data-sact]');if(sa){setAct(sa
   lib:()=>{menuOpen=false;cur=null;inSet=null;view='song';try{history.replaceState(null,'','#')}catch(_){}render()},
   fsc:()=>{const d=document,el=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const r=(el.requestFullscreen||el.webkitRequestFullscreen);if(!r)throw 0;const pr=r.call(el);if(pr&&pr.catch)pr.catch(()=>toast('Vollbild ist hier nicht verfügbar.'))}}catch(_){toast('Vollbild ist hier nicht verfügbar.')}menuOpen=false;const pn=$('#main .panel');if(pn)pn.hidden=true},
   tabs:()=>{tabView=!tabView;if(tabView){ced=false;closePop()}lsSet('songsheets-view',tabView?'tabs':'chords');menuOpen=false;renderMain()},
+  pdf:()=>{menuOpen=false;const pn=$('#main .panel');if(pn)pn.hidden=true;exportPDF([{x,sh:shift}],x.title||'Song')},
   nns:()=>{nns=!nns;lsSet('songsheets-nns',nns?'1':'0');renderMain()},
   ced:()=>{ced=!ced;menuOpen=false;closePop();renderMain()},ted:()=>{ted=true;menuOpen=false;drafts={};renderMain();const t=$('#main .te');if(t)t.focus()},tcancel:()=>{ted=false;drafts={};renderMain()},tdone:()=>saveText(x),commit:()=>commitKey(x),undo:()=>doUndo(x),
   edit:()=>{menuOpen=false;renderMain();edit(x)},del:()=>del(x),new:()=>edit(null)}[a.dataset.act]||(()=>{}))()};
